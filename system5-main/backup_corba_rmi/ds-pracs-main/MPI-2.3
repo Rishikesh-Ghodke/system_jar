@@ -1,0 +1,80 @@
+import mpi.*;
+import java.util.Random;
+
+public class AverageMPI {
+
+    public static void main(String args[]) throws Exception {
+
+        MPI.Init(args);
+
+        int rank = MPI.COMM_WORLD.Rank();
+        int size = MPI.COMM_WORLD.Size();
+
+        int n = size * 2;  // total elements (must be divisible)
+        int[] data = new int[n];
+        int[] recv = new int[2]; // each process gets 2 elements
+
+        if (rank == 0) {
+            Random rand = new Random();
+
+            System.out.println("Root generated array:");
+            for (int i = 0; i < n; i++) {
+                data[i] = rand.nextInt(10) + 1;
+                System.out.print(data[i] + " ");
+            }
+            System.out.println("\n");
+        }
+
+        // Scatter
+        MPI.COMM_WORLD.Scatter(
+            data, 0, 2, MPI.INT,
+            recv, 0, 2, MPI.INT,
+            0
+        );
+
+        // Local computation
+        int local_sum = 0;
+        for (int i = 0; i < 2; i++) {
+            local_sum += recv[i];
+        }
+
+        double local_avg = local_sum / 2.0;
+
+        System.out.println("Process " + rank +
+            " received: " + recv[0] + "," + recv[1] +
+            " → Local Avg = " + local_avg);
+
+        double[] gathered = new double[size];
+
+        // Gather
+        MPI.COMM_WORLD.Gather(
+            new double[]{local_avg}, 0, 1, MPI.DOUBLE,
+            gathered, 0, 1, MPI.DOUBLE,
+            0
+        );
+
+        // Final average at root
+        if (rank == 0) {
+            double final_sum = 0;
+
+            for (int i = 0; i < size; i++) {
+                final_sum += gathered[i];
+            }
+
+            double final_avg = final_sum / size;
+
+            System.out.println("\nFinal Average = " + final_avg);
+        }
+
+        MPI.Finalize();
+    }
+}
+
+export MPJ_HOME=/path/to/mpj
+export PATH=$MPJ_HOME/bin:$PATH
+
+cd ~/your-folder
+
+javac -cp $MPJ_HOME/lib/mpj.jar AverageMPI.java
+
+mpjrun.sh -np 4 AverageMPI

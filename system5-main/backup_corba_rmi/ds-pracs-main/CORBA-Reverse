@@ -1,0 +1,105 @@
+module ReverseApp {
+    interface Reverse {
+        string reverseString(in string str);
+    };
+};
+
+idlj -fall Reverse.idl generate the revesre app folder
+
+import ReverseApp.*;
+
+class ReverseImpl extends ReversePOA {
+
+    public String reverseString(String str) {
+        StringBuilder sb = new StringBuilder(str);
+        return sb.reverse().toString();
+    }
+}
+
+import ReverseApp.*;
+import org.omg.CORBA.*;
+import org.omg.CosNaming.*;
+import org.omg.PortableServer.*;
+
+public class ReverseServer {
+
+    public static void main(String args[]) {
+        try {
+            ORB orb = ORB.init(args, null);
+
+            POA rootpoa = POAHelper.narrow(
+                orb.resolve_initial_references("RootPOA"));
+            rootpoa.the_POAManager().activate();
+
+            ReverseImpl obj = new ReverseImpl();
+
+            org.omg.CORBA.Object ref = rootpoa.servant_to_reference(obj);
+            Reverse href = ReverseHelper.narrow(ref);
+
+            org.omg.CORBA.Object objRef =
+                orb.resolve_initial_references("NameService");
+            NamingContextExt ncRef =
+                NamingContextExtHelper.narrow(objRef);
+
+            NameComponent path[] = ncRef.to_name("ReverseService");
+            ncRef.rebind(path, href);
+
+            System.out.println("Server ready...");
+            orb.run();
+
+        } catch (Exception e) {
+            System.out.println(e);
+        }
+    }
+}
+
+import ReverseApp.*;
+import org.omg.CORBA.*;
+import org.omg.CosNaming.*;
+import java.util.Scanner;
+
+public class ReverseClient {
+
+    public static void main(String args[]) {
+        try {
+            ORB orb = ORB.init(args, null);
+
+            org.omg.CORBA.Object objRef =
+                orb.resolve_initial_references("NameService");
+            NamingContextExt ncRef =
+                NamingContextExtHelper.narrow(objRef);
+
+            Reverse obj =
+                ReverseHelper.narrow(ncRef.resolve_str("ReverseService"));
+
+            Scanner sc = new Scanner(System.in);
+            System.out.print("Enter string: ");
+            String input = sc.nextLine();
+
+            String result = obj.reverseString(input);
+
+            System.out.println("Reversed: " + result);
+
+        } catch (Exception e) {
+            System.out.println(e);
+        }
+    }
+}
+
+
+SERVER (Machine A)
+idlj -fall Reverse.idl
+javac *.java ReverseApp/*.java
+orbd -ORBInitialPort 1050 &
+java ReverseServer -ORBInitialPort 1050 -ORBInitialHost <server-ip>
+
+
+💻 CLIENT (Machine B)
+javac *.java ReverseApp/*.java
+java ReverseClient -ORBInitialPort 1050 -ORBInitialHost <server-ip>
+STEP 2: Copy files to CLIENT (Machine B)
+
+Copy files to CLIENT (Machine B) :
+
+Case.idl
+CaseApp/ folder

@@ -1,0 +1,83 @@
+1️⃣ Remote Interface → CompareInterface.java
+import java.rmi.*;
+
+public interface CompareInterface extends Remote {
+    public String compareStrings(String s1, String s2) throws RemoteException;
+}
+
+2️⃣ Implementation → CompareImpl.java
+import java.rmi.*;
+import java.rmi.server.*;
+
+public class CompareImpl extends UnicastRemoteObject implements CompareInterface {
+
+    public CompareImpl() throws RemoteException {
+        super();
+    }
+
+    public String compareStrings(String s1, String s2) throws RemoteException {
+        if (s1.compareTo(s2) > 0)
+            return s1;
+        else
+            return s2;
+    }
+}
+
+3️⃣ Server → CompareServer.java
+import java.rmi.*;
+
+public class CompareServer {
+    public static void main(String args[]) {
+        try {
+            CompareImpl obj = new CompareImpl();
+            Naming.rebind("CompareService", obj);
+            System.out.println("Server ready...");
+        } catch (Exception e) {
+            System.out.println(e);
+        }
+    }
+}
+
+4️⃣ Client → CompareClient.java
+import java.rmi.*;
+import java.util.Scanner;
+
+public class CompareClient {
+    public static void main(String args[]) {
+        try {
+            CompareInterface obj =
+                (CompareInterface) Naming.lookup("rmi://<server-ip>/CompareService"); // replace with IP of server
+
+            Scanner sc = new Scanner(System.in);
+
+            System.out.print("Enter first string: ");
+            String s1 = sc.nextLine();
+
+            System.out.print("Enter second string: ");
+            String s2 = sc.nextLine();
+
+            String result = obj.compareStrings(s1, s2);
+
+            System.out.println("Lexicographically larger string: " + result);
+
+        } catch (Exception e) {
+            System.out.println(e);
+        }
+    }
+}
+
+🖥️ SERVER (Machine A)
+files : CompareInterface.java
+CompareImpl.java
+CompareServer.java
+javac *.java
+rmiregistry &
+java CompareServer
+
+
+CLIENT (Machine B)
+file :
+CompareInterface.java
+CompareClient.java
+javac *.java
+java CompareClient

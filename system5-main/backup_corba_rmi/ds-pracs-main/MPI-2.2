@@ -1,0 +1,50 @@
+import mpi.*;
+
+public class MultiplyMPI {
+
+    public static void main(String args[]) throws Exception {
+
+        MPI.Init(args);
+
+        int rank = MPI.COMM_WORLD.Rank();
+        int size = MPI.COMM_WORLD.Size();
+
+        int[] data = new int[size];   // only root uses
+        int[] recv = new int[1];      // each process gets 1 element
+
+        if (rank == 0) {
+            System.out.println("Root initializing array:");
+            for (int i = 0; i < size; i++) {
+                data[i] = i + 1;
+                System.out.print(data[i] + " ");
+            }
+            System.out.println("\n");
+        }
+
+        // Scatter data
+        MPI.COMM_WORLD.Scatter(
+            data, 0, 1, MPI.INT,
+            recv, 0, 1, MPI.INT,
+            0
+        );
+
+        int local_value = recv[0];
+
+        // local multiplication (just demonstration)
+        int local_result = local_value * 2;
+
+        System.out.println("Process " + rank +
+                " received " + local_value +
+                " → Local Multiplication = " + local_result);
+
+        MPI.Finalize();
+    }
+}
+
+javac -cp $MPJ_HOME/lib/mpj.jar MultiplyMPI.java
+mpjrun.sh -np 4 MultiplyMPI
+
+Multi-machine
+mpjboot
+mpjrun.sh -np 4 -dev niodev MultiplyMPI
+mpjhalt

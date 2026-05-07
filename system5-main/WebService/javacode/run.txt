@@ -1,0 +1,7 @@
+javac WebServiceServer.java
+java WebServiceServer 
+
+
+
+javac WebServiceClient.java
+java WebServiceClient   

@@ -1,0 +1,502 @@
+
+--------------- commands -----------------------------------------------
+
+1.javac -cp "C:\mpj-v0_44\mpj-v0_44\lib\mpj.jar" MPISum.java     --- lib/mpj
+
+2.$env:MPJ_HOME="C:\mpj-v0_44\mpj-v0_44"     -- main folder path
+3.$env:Path="$env:MPJ_HOME\bin;$env:Path"
+
+4.
+mpjrun.bat -np 4 SumMPI
+or
+& "C:\mpj-v0_44\mpj-v0_44\bin\mpjrun.bat" -np 4 SumMPI    --- /bin/mpjrun
+
+
+----------------------------------------------------------------------------------------
+
+
+
+
+------------------------------------  below bhang bhosada -------------------------------
+
+
+Full Scatter
+MPI.COMM_WORLD.Scatter(send_buffer , 0 , unitsize , MPI.INT , 
+    receive_buffer , 0 , unitsize , MPI.INT , 
+    root
+);
+
+| Parameter      | Meaning              |
+| -------------- | -------------------- |
+| send_buffer    | original array       |
+| 0              | starting index       |
+| unitsize       | elements per process |
+| MPI.INT        | datatype             |
+| receive_buffer | receiving array      |
+| root           | root process         |
+
+
+
+
+Full Reduce
+MPI.COMM_WORLD.Reduce(
+    local_sum_arr,  0,
+    final_sum , 0,
+    1, MPI.INT,
+    MPI.SUM,
+    root
+);
+
+| Parameter     | Meaning           |
+| ------------- | ----------------- |
+| local_sum_arr | local data        |
+| final_sum     | destination       |
+| 1             | one element       |
+| MPI.INT       | datatype          |
+| MPI.SUM       | operation         |
+| root          | receiving process |
+
+
+
+
+
+----------------------------------------------------------------------------------------------------------------------
+
+MPI.SUM
+
+Important viva point.
+
+It tells MPI:
+
+Add all local sums together
+
+Other possible operations:
+
+MPI.MAX
+MPI.MIN
+MPI.PROD
+Print Final Sum
+if(root == rank){
+
+Only root prints final result.
+
+System.out.println("Root (Processor " + rank + ") Final Total Sum: " + final_sum[0]);
+
+Displays final total.
+
+Finalize MPI
+MPI.Finalize();
+
+Ends MPI environment.
+
+Must be last MPI statement.
+
+8. Important Viva Questions
+Q1. Why Scatter is used?
+
+Scatter distributes equal portions of data from root process to all processes.
+
+Q2. Why Reduce is used?
+
+Reduce combines results from all processes into one final result.
+
+Q3. What does MPI.SUM do?
+
+It adds all local values from different processors.
+
+Q4. Why local_sum_arr is array instead of integer?
+
+MPI functions work with buffers/arrays.
+
+Q5. What happens if number of elements are not divisible equally?
+
+Some processes may receive unequal data.
+This program assumes equal distribution.
+
+Q6. What is advantage of parallel sum computation?
+
+Multiple processors compute simultaneously, reducing execution time.
+
+9. Important Internal/External Cross Questions
+"Why do we use distributed systems?"
+
+To divide workload among multiple machines/processors for faster execution and better scalability.
+
+"What is difference between Scatter and Broadcast?"
+Scatter	Broadcast
+Different data to different processes	Same data to all processes
+"Why is process 0 called root?"
+
+By convention, process 0 controls distribution and collection.
+
+"Can this program run on multiple machines?"
+
+Yes.
+MPI supports distributed execution across networked machines.
+
+10. Time Complexity
+
+If:
+
+N = total elements
+P = processors
+
+Each processor computes:
+
+N/P elements
+
+Complexity per process:
+
+O(N/P)
+
+Parallel execution improves performance.
+
+11. How to Explain Program in Viva (Best Answer)
+
+You can say:
+
+"In this program, the root process initializes an array and distributes equal portions of the array to all processors using MPI Scatter. Each processor independently computes the sum of its received elements and prints the intermediate result. Then MPI Reduce with MPI.SUM operation collects and adds all intermediate sums at the root process, which finally prints the total sum. This demonstrates parallel distributed computation using MPI."
+
+12. Common Mistakes Students Make
+Mistake 1
+
+Confusing Scatter and Gather.
+
+Remember:
+
+Scatter = distribute
+Gather/Reduce = collect
+Mistake 2
+
+Forgetting why arrays are used in Reduce.
+
+MPI needs buffers.
+
+Mistake 3
+
+Not explaining root process separately.
+
+Always mention:
+
+Root initializes + distributes + collects
+13. Short Revision Notes
+MPI.Init() → start MPI
+
+Rank() → process ID
+
+Size() → total processes
+
+Scatter() → distribute data
+
+Each process computes local sum
+
+Reduce() + MPI.SUM → combine sums
+
+Root prints final result
+
+MPI.Finalize() → end MPI
+
+
+
+
+
+
+
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+OUTPUT EXPLANATION :
+
+Terminal Execution Explanation — MPISum
+
+You should be able to explain:
+
+compilation,
+environment setup,
+execution,
+and output interpretation.
+
+This is very important in practical/viva.
+
+1. Move to Folder
+cd ass3
+Meaning
+
+You moved into the folder containing:
+
+MPISum.java
+
+Current path:
+
+C:\Users\Admin\Desktop\LP5\ass3
+2. Compile Java MPI Program
+javac -cp "C:\mpj-v0_44\mpj-v0_44\lib\mpj.jar" MPISum.java
+Explanation
+javac
+
+Java compiler.
+
+Compiles:
+
+MPISum.java
+
+into:
+
+MPISum.class
+What is -cp ?
+
+-cp means:
+
+classpath
+
+It tells Java compiler:
+
+"Where external libraries are located."
+
+Why mpj.jar is Required?
+mpj.jar
+
+contains MPI classes/functions like:
+
+MPI.Init()
+Scatter()
+Reduce()
+
+Without this library:
+
+import mpi.*;
+
+will fail.
+
+Simple Viva Answer
+
+"During compilation, we include mpj.jar in the classpath because MPI functions are present inside this library."
+
+3. Set MPJ_HOME Variable
+$env:MPJ_HOME="C:\mpj-v0_44\mpj-v0_44"
+Meaning
+
+Creates environment variable:
+
+MPJ_HOME
+
+pointing to MPJ installation folder.
+
+Why Needed?
+
+MPI runtime tools like:
+
+mpjrun.bat
+
+are inside this directory.
+
+4. Add MPJ bin Folder to PATH
+$env:Path="$env:MPJ_HOME\bin;$env:Path"
+Meaning
+
+Adds:
+
+...\bin
+
+folder into system PATH.
+
+Now terminal can recognize commands like:
+
+mpjrun.bat
+
+from anywhere.
+
+5. Execute MPI Program
+mpjrun.bat -np 4 MPISum
+Important Viva Point
+mpjrun.bat
+
+MPI runtime launcher.
+
+Used to execute distributed MPI programs.
+
+Meaning of -np 4
+np = number of processes
+
+This creates:
+
+4 parallel processes
+
+Processes:
+
+P0, P1, P2, P3
+Very Important Concept
+
+Although you ran one command,
+MPI internally started:
+
+4 copies of same program
+
+Each process executes independently.
+
+Difference:
+
+Each process has different rank.
+6. Output Explanation
+Line 1
+MPJ Express (0.44) is started in the multicore configuration
+Meaning
+
+MPJ Express runtime started successfully.
+
+What is multicore configuration?
+
+Means:
+
+multiple MPI processes are running
+on same machine
+using different CPU cores.
+Viva Answer
+
+"Multicore configuration means MPI processes are executed in parallel on multiple CPU cores of the same machine."
+
+Line 2
+Root (Processor 0) initializing array...
+Meaning
+
+Only:
+
+rank 0
+
+(root process) creates the original array.
+
+Example array:
+
+[1 to 20]
+Why only root?
+
+Because root process is responsible for:
+
+data initialization,
+distribution,
+collection.
+Intermediate Sum Outputs
+Processor 1 calculated intermediate sum: 40
+Processor 3 calculated intermediate sum: 90
+Processor 2 calculated intermediate sum: 65
+Processor 0 calculated intermediate sum: 15
+Why Output Order is Random?
+
+VERY IMPORTANT VIVA QUESTION.
+
+Students often get confused.
+
+Answer
+
+All processes execute:
+
+concurrently (parallelly)
+
+So whichever process finishes first prints first.
+
+Hence output order is unpredictable.
+
+Important Statement
+
+"MPI processes run independently and concurrently, therefore execution order may vary in every run."
+
+Which Data Each Process Received?
+Processor 0
+
+Received:
+
+[1,2,3,4,5]
+
+Sum:
+
+15
+Processor 1
+
+Received:
+
+[6,7,8,9,10]
+
+Sum:
+
+40
+Processor 2
+
+Received:
+
+[11,12,13,14,15]
+
+Sum:
+
+65
+Processor 3
+
+Received:
+
+[16,17,18,19,20]
+
+Sum:
+
+90
+Final Output
+Root (Processor 0) Final Total Sum: 210
+Meaning
+
+MPI.Reduce() combined all local sums:
+
+15 + 40 + 65 + 90 = 210
+
+Root process receives and prints final result.
+
+Internal Working Visualization
+Root Array:
+[1..20]
+
+        Scatter
+------------------------------------------------
+P0 → [1 2 3 4 5]       → Sum = 15
+P1 → [6 7 8 9 10]      → Sum = 40
+P2 → [11 12 13 14 15]  → Sum = 65
+P3 → [16 17 18 19 20]  → Sum = 90
+------------------------------------------------
+
+        Reduce (MPI.SUM)
+
+15 + 40 + 65 + 90 = 210
+
+Root prints final answer.
+Most Important Viva Questions from Output
+Q1. Why is output order different every time?
+
+Because processes run concurrently in parallel.
+
+Q2. Why only Processor 0 initializes array?
+
+Because Processor 0 is root process.
+
+Q3. Why final sum printed only once?
+
+Because Reduce sends final result only to root process.
+
+Q4. What if we use -np 2?
+
+Then:
+
+only 2 processes created,
+total elements:
+5 × 2 = 10
+
+Each process receives:
+
+5 elements
+One Very Strong Viva Explanation
+
+You can say:
+
+"When mpjrun executes the program with 4 processes, MPI creates 4 parallel instances of the same program. Root process initializes the array and distributes equal chunks using Scatter. Each process independently calculates its local sum. Since processes execute concurrently, intermediate outputs appear in non-deterministic order. Finally Reduce with MPI.SUM combines all local sums at the root process, which prints the total sum."
+
+
+
+
+

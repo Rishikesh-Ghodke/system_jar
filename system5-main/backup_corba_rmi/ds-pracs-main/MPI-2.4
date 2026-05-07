@@ -1,0 +1,62 @@
+import mpi.*;
+
+public class ReciprocalMPI {
+
+    public static void main(String args[]) throws Exception {
+
+        MPI.Init(args);
+
+        int rank = MPI.COMM_WORLD.Rank();
+        int size = MPI.COMM_WORLD.Size();
+
+        int[] data = new int[size];     // root array
+        double[] recv = new double[1];  // each process gets 1 value
+        double[] result = new double[size];
+
+        if (rank == 0) {
+            System.out.println("Root initializing array:");
+            for (int i = 0; i < size; i++) {
+                data[i] = i + 1;  // avoid zero
+                System.out.print(data[i] + " ");
+            }
+            System.out.println("\n");
+        }
+
+        // Scatter
+        MPI.COMM_WORLD.Scatter(
+            data, 0, 1, MPI.INT,
+            recv, 0, 1, MPI.DOUBLE,
+            0
+        );
+
+        // Compute reciprocal
+        double local_value = recv[0];
+        double reciprocal = 1.0 / local_value;
+
+        System.out.println("Process " + rank +
+                " received " + local_value +
+                " → Reciprocal = " + reciprocal);
+
+        // Gather results
+        MPI.COMM_WORLD.Gather(
+            new double[]{reciprocal}, 0, 1, MPI.DOUBLE,
+            result, 0, 1, MPI.DOUBLE,
+            0
+        );
+
+        // Root prints final array
+        if (rank == 0) {
+            System.out.println("\nFinal Reciprocal Array:");
+            for (int i = 0; i < size; i++) {
+                System.out.print(result[i] + " ");
+            }
+            System.out.println();
+        }
+
+        MPI.Finalize();
+    }
+}
+
+
+javac -cp $MPJ_HOME/lib/mpj.jar ReciprocalMPI.java
+mpjrun.sh -np 4 ReciprocalMPI

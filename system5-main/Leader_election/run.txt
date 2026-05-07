@@ -1,0 +1,2 @@
+javac BullyComplexity.java
+java BullyComplexity

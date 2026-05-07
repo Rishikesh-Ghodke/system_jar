@@ -1,0 +1,48 @@
+import mpi.*;
+
+public class DistributedSum {
+
+    public static void main(String args[]) throws Exception {
+
+        MPI.Init(args);
+
+        int rank = MPI.COMM_WORLD.Rank();
+        int size = MPI.COMM_WORLD.Size();
+
+        int[] data = new int[size];   // only used by root
+        int[] recv = new int[1];      // each process gets 1 element
+
+        if (rank == 0) {
+            // root initializes array
+            System.out.println("Root initializing array:");
+            for (int i = 0; i < size; i++) {
+                data[i] = i + 1;
+                System.out.print(data[i] + " ");
+            }
+            System.out.println();
+        }
+
+        // Scatter: distribute 1 element to each process
+        MPI.COMM_WORLD.Scatter(
+            data, 0, 1, MPI.INT,
+            recv, 0, 1, MPI.INT,
+            0
+        );
+
+        int local_sum = recv[0];
+
+        System.out.println("Process " + rank + " received " + recv[0] +
+                           " → Local Sum = " + local_sum);
+
+        MPI.Finalize();
+    }
+}
+
+export MPJ_HOME=/path/to/mpj
+export PATH=$MPJ_HOME/bin:$PATH
+
+cd ~/your-folder
+
+javac -cp $MPJ_HOME/lib/mpj.jar DistributedSum.java
+
+mpjrun.sh -np 4 DistributedSum

@@ -1,0 +1,107 @@
+1️⃣ IDL — Case.idl
+module CaseApp {
+    interface CaseConvert {
+        string toUpper(in string str);
+    };
+};
+
+2️⃣ Generate Java bindings
+idlj -fall Case.idl
+
+3️⃣ Server implementation — HelloImpl.java
+import CaseApp.*;
+
+class CaseImpl extends CaseConvertPOA {
+
+    public String toUpper(String str) {
+        return str.toUpperCase();
+    }
+}
+
+4️⃣ Server main — CaseServer.java
+import CaseApp.*;
+import org.omg.CORBA.*;
+import org.omg.CosNaming.*;
+import org.omg.PortableServer.*;
+
+public class CaseServer {
+
+    public static void main(String args[]) {
+        try {
+            ORB orb = ORB.init(args, null);
+
+            POA rootpoa = POAHelper.narrow(
+                orb.resolve_initial_references("RootPOA"));
+            rootpoa.the_POAManager().activate();
+
+            CaseImpl obj = new CaseImpl();
+
+            org.omg.CORBA.Object ref = rootpoa.servant_to_reference(obj);
+            CaseConvert href = CaseConvertHelper.narrow(ref);
+
+            org.omg.CORBA.Object objRef =
+                orb.resolve_initial_references("NameService");
+            NamingContextExt ncRef =
+                NamingContextExtHelper.narrow(objRef);
+
+            NameComponent path[] = ncRef.to_name("CaseService");
+            ncRef.rebind(path, href);
+
+            System.out.println("Server ready...");
+            orb.run();
+
+        } catch (Exception e) {
+            System.out.println(e);
+        }
+    }
+}
+5️⃣ Client — CaseClient.java
+import CaseApp.*;
+import org.omg.CORBA.*;
+import org.omg.CosNaming.*;
+import java.util.Scanner;
+
+public class CaseClient {
+
+    public static void main(String args[]) {
+        try {
+            ORB orb = ORB.init(args, null);
+
+            org.omg.CORBA.Object objRef =
+                orb.resolve_initial_references("NameService");
+            NamingContextExt ncRef =
+                NamingContextExtHelper.narrow(objRef);
+
+            CaseConvert obj =
+                CaseConvertHelper.narrow(ncRef.resolve_str("CaseService"));
+
+            Scanner sc = new Scanner(System.in);
+            System.out.print("Enter string: ");
+            String input = sc.nextLine();
+
+            String result = obj.toUpper(input);
+
+            System.out.println("Uppercase: " + result);
+
+        } catch (Exception e) {
+            System.out.println(e);
+        }
+    }
+}
+
+⚙️ How to run (Linux – exam flow)
+# 1. Generate
+idlj -fall Hello.idl
+
+# 2. Compile
+javac *.java HelloApp/*.java
+
+# 3. Start naming service
+orbd -ORBInitialPort 1050 &
+
+# 4. Run server
+java HelloServer -ORBInitialPort 1050 -ORBInitialHost localhost
+
+# 5. Run client (new terminal)
+java HelloClient -ORBInitialPort 1050 -ORBInitialHost localhost
+
